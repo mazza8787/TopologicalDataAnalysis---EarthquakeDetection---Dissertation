@@ -1,0 +1,24 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environments
+.venv/
+venv/
+env/
+
+# Data (large earthquake catalogue — keep out of git)
+data/
+*.csv
+
+# Generated output
+images/
+*.png
+*.jpg
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,7 @@
+giotto-tda
+persim
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
