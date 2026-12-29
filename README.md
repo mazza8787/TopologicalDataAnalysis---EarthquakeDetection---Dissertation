@@ -1,49 +1,54 @@
 # Earthquake TDA Analysis
 
-Detecting precursor signals before major (M7+) earthquakes using Topological Data Analysis on global daily earthquake-count time series (2000–2025), via Takens embeddings, persistent homology, and both landscape and proper Wasserstein distances between successive persistence diagrams.
+Testing whether Topological Data Analysis can pick up precursor signals before major (M7+) earthquakes, using global daily earthquake counts from 2000 to 2025. The method uses Takens embeddings, persistent homology, and Wasserstein distances between successive persistence diagrams.
+
+Part of my final-year dissertation, which won the **Outstanding Dissertation Prize** (Nottingham Trent University, 2026). The same pipeline is applied to S&P 500 crashes and El Niño events in two sibling repos on [my GitHub](https://github.com/mazza8787).
+
+## Key findings
+
+- **Tōhoku 2011 (M9.1):** strong topological signals appeared **10 days and 5 days before** the earthquake (strength 0.95), with no comparable signal in the surrounding weeks. This is the headline result of the project.
+- **Held-out test performance:** with the threshold tuned on 2000–2015 only and applied unchanged to 2015–2025, **66.7% of alerts** were followed by an M7+ earthquake within 60 days. The F1 drop from training to test was small (0.131 to 0.079), so the result isn't just overfitting.
+- **Low recall:** the signal catches only a small share of all M7+ events (about 4–6%, roughly 1 in 16 over the full data). It flags some large events well rather than acting as a general predictor.
+- **What drives it:** loops (H1) dominate the precursor signal, roughly 5.7 times the contribution of connected components (H0), suggesting cyclic structure in the build-up.
+- **Shorter lookaheads:** 33% of alerts were followed by an M7+ within 7 days and 55% within 14 days.
+- **Caveat:** M7+ earthquakes are common worldwide (about 3.8% of days), so a 60-day window has a high chance of containing one by chance. Precision at shorter lookaheads and the Tōhoku case study are the more meaningful evidence.
+
+These are back-tested results on historical data. The method has not been tested in real time.
 
 ## Overview
 
-Global daily earthquake counts are embedded into a 3D point cloud using a Takens embedding, then windowed and passed through Vietoris-Rips persistent homology. This notebook is the most methodologically thorough of the three TDA case studies in this series: it implements a **proper Wasserstein distance** (via `persim`, correctly projecting unmatched diagram points to the diagonal) alongside a simplified version for comparison, evaluates detection performance with a genuine **train/test temporal split** (to avoid inflating precision/recall by tuning the threshold on the full dataset), and examines the Tohoku 2011 earthquake as a detailed case study.
+Global daily earthquake counts are embedded into a 3D point cloud with a Takens embedding, windowed, and passed through Vietoris–Rips persistent homology. Changes in shape between consecutive windows are measured with a **proper Wasserstein distance** (via `persim`, projecting unmatched points to the diagonal), compared against a simplified version. Detection is evaluated with a genuine **train/test temporal split**, so the threshold is never tuned on the data it's scored on.
 
 ## What's in the notebook
 
-1. **Data loading** — reads a global earthquake catalogue CSV (`earthquakes_global_2000_2025.csv`, magnitude ≥ some cutoff, 2000–2025) and builds a daily earthquake-count time series.
-2. **Event definition** — labels "earthquake events" both via magnitude threshold (M7.0+) and via statistical outliers (95th percentile of daily counts).
-3. **Takens embedding setup** — normalises daily counts (MinMax) and sets embedding parameters (`dimension=3`, `time_delay=5`, `window_size=90` days).
-4. **Manual embedding visualization (FIG2.1)** — hand-builds a small Takens embedding segment for a 3D plot, illustrating the embedding geometry before the vectorised pipeline runs at scale.
-5. **Mutual information (EQ-4)** — validates the `tau=5` time-delay choice against the mutual-information first minimum.
-6. **EQ-1: vectorised TDA pipeline** — `SingleTakensEmbedding` + `SlidingWindow` + `VietorisRipsPersistence`, replacing an earlier manual per-window loop (kept commented out for reference, ~50–100x slower).
-7. **Persistence diagram visualization** — plots sample diagrams and persistence landscapes (tent functions) for both H0 and H1 across several window indices.
-8. **EQ-2: proper Wasserstein distance** — implements diagonal-aware Wasserstein distance via `persim`, alongside a simplified (non-diagonal-projecting) version, and compares both signals directly.
-9. **Results & visualization** — builds the main results DataFrame (date, landscape distance, earthquake count, event flags) and plots it against the raw earthquake-count series.
-10. **Tohoku 2011 case study (Figure 4.3)** — zooms into the 90-day window around the Tohoku earthquake (2011-03-11) to inspect signal behaviour around a specific, well-known major event.
-11. **Performance evaluation** — computes precision/recall/F1 for the TDA signal against major-earthquake ground truth at a given lookahead window and threshold.
-12. **EQ-3: temporal train/test split** — splits at 2015-01-01, optimises the detection threshold on training data only, and evaluates on the held-out test set for an honest generalisation estimate (rather than threshold-tuning on the full dataset).
-13. **Major-earthquake and top-signal analysis** — inspects TDA behaviour around specific major earthquakes and around the highest-magnitude TDA signals.
-14. **EQ-5: H0/H1 decomposition** — separates the Wasserstein distance into H0-only and H1-only contributions to identify which topological feature drives the precursor signal.
-15. **Results export** — saves a final annotated results DataFrame (with parameters, thresholds, and alert flags) for downstream use.
+1. **Data loading:** reads a global earthquake catalogue (2000–2025) and builds a daily earthquake-count series.
+2. **Event definition:** labels events by magnitude (M7.0+) and by statistical outliers (top 5% of daily counts).
+3. **Takens embedding:** normalises counts and embeds them (`dimension=3`, `time_delay=5`, `window_size=90` days).
+4. **Embedding visualisation:** a hand-built 3D embedding plot to show the geometry.
+5. **Time-delay check:** validates `tau=5` against the mutual-information first minimum.
+6. **Vectorised TDA pipeline:** `SingleTakensEmbedding`, `SlidingWindow` and `VietorisRipsPersistence`, about 50–100 times faster than the earlier per-window loop.
+7. **Persistence diagrams and landscapes:** sample H0 and H1 diagrams across several windows.
+8. **Proper vs simplified Wasserstein distance:** both computed and compared.
+9. **Results:** the distance signal plotted against the earthquake-count series.
+10. **Tōhoku 2011 case study:** the 90-day window around 11 March 2011.
+11. **Performance evaluation:** precision, recall and F1 at a given lookahead and threshold.
+12. **Train/test split:** threshold optimised on 2000–2015, evaluated on 2015–2025.
+13. **Major-event analysis:** signal behaviour around specific major earthquakes.
+14. **H0/H1 decomposition:** which topological feature drives the signal.
+15. **Results export:** an annotated results table with parameters, thresholds and alert flags.
 
 ## Requirements
 
 - Python 3.9+
-- Key libraries: `giotto-tda`, `persim`, `numpy`, `pandas`, `scipy`, `scikit-learn`, `matplotlib`
-
-Install with:
+- `giotto-tda`, `persim`, `numpy`, `pandas`, `scipy`, `scikit-learn`, `matplotlib`
 
 ```bash
 pip install -r requirements.txt
 ```
 
-> **Note:** the notebook installs `giotto-tda` and `persim` in-place (`!pip install -U giotto-tda`, `!pip install persim -q`) — a Kaggle convention. Once you have a `requirements.txt`, you can remove those lines.
-
 ## Data
 
-This notebook expects a CSV earthquake catalogue at:
-```
-/kaggle/input/datasets/maxlepone/earthquakes-global-2000-2025/earthquakes_global_2000_2025.csv
-```
-(a global earthquake dataset, 2000–2025, with at least `time` and `mag` columns). You'll need to update this path to point at wherever you place the file locally — see [Repo structure](#repo-structure) below.
+A global earthquake catalogue CSV, 2000–2025, with at least `time` and `mag` columns. Place it in `data/earthquakes_global_2000_2025.csv`.
 
 ## Running it
 
@@ -51,24 +56,18 @@ This notebook expects a CSV earthquake catalogue at:
 jupyter notebook tdaeqpw.ipynb
 ```
 
-Update the hardcoded `/kaggle/input/...` CSV path near the top of the notebook to point at your local `data/` folder before running.
+The notebook was built on Kaggle. Before running locally, point the data path near the top at `data/` and remove the `!pip install` cells.
 
 ## Repo structure
 
 ```
 .
-├── tdaeqpw.ipynb          # main analysis notebook
-├── data/                  # place earthquakes_global_2000_2025.csv here (not tracked in git)
+├── tdaeqpw.ipynb    # main analysis notebook
+├── data/            # earthquake catalogue CSV (not tracked in git)
 ├── requirements.txt
 └── README.md
 ```
 
-## Notes
-
-- Originally developed on Kaggle — the hardcoded `/kaggle/input/...` data path and the `!pip install` cells are Kaggle-specific and will need adapting for local/GitHub use.
-- "OLD CODE" markers throughout indicate earlier, superseded approaches (a manual embedding loop, a simplified Wasserstein distance, an earlier threshold-sensitivity sweep) kept for dissertation/comparison purposes — the active pipeline is the vectorised version below each.
-- The proper vs. simplified Wasserstein distance comparison (EQ-2) and the train/test split (EQ-3) are the most methodologically distinct pieces relative to the other two notebooks in this series.
-
 ## License
 
-Add a license of your choice (MIT is a common permissive default for portfolio/analysis projects like this).
+MIT
