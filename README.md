@@ -2,7 +2,7 @@
 
 Testing whether Topological Data Analysis can pick up precursor signals before major (M7+) earthquakes, using global daily earthquake counts from 2000 to 2025. The method uses Takens embeddings, persistent homology, and Wasserstein distances between successive persistence diagrams.
 
-Part of my final-year dissertation, which won the **Outstanding Dissertation Prize** (Nottingham Trent University, 2026). The same pipeline is applied to S&P 500 crashes and El Niño events in two sibling repos on [my GitHub](https://github.com/mazza8787).
+Part of my final-year dissertation, which won the **Outstanding Dissertation Prize** (Nottingham Trent University, 2026). The same pipeline is applied to two other domains: [S&P 500 crashes](https://github.com/mazza8787/TopologicalDataAnalysis-S-P500---dissertation) and [El Niño events](https://github.com/mazza8787/TopologicalDataAnalysis---ElNino---Dissertation).
 
 ## Key findings
 
